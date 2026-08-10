@@ -1,0 +1,1 @@
+shn nuko byagenze cursor iba irashize 
