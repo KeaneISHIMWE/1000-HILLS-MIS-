@@ -8,7 +8,7 @@ import {
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import { requireEmployee, invalid, notFound, forbidden } from "./lib/guards";
+import { getCurrentEmployee, requireEmployee, invalid, notFound, forbidden } from "./lib/guards";
 import { notify } from "./lib/notify";
 import { loadEmployeeMap } from "./employees";
 import {
@@ -231,7 +231,8 @@ export const thread = query({
 export const unreadCount = query({
   args: {},
   handler: async (ctx) => {
-    const me = await requireEmployee(ctx);
+    const me = await getCurrentEmployee(ctx);
+    if (!me) return 0;
     const unread = await ctx.db
       .query("mailStates")
       .withIndex("by_employee_read", (q) =>

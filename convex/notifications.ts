@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
-import { requireEmployee, forbidden } from "./lib/guards";
+import { getCurrentEmployee, requireEmployee, forbidden } from "./lib/guards";
 
 /**
  * Unread badge count.
@@ -12,7 +12,8 @@ import { requireEmployee, forbidden } from "./lib/guards";
 export const unreadCount = query({
   args: {},
   handler: async (ctx) => {
-    const me = await requireEmployee(ctx);
+    const me = await getCurrentEmployee(ctx);
+    if (!me) return 0;
     const unread = await ctx.db
       .query("notifications")
       .withIndex("by_employee_read", (q) =>

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import {
   CheckSquare,
   Clock,
@@ -40,7 +40,8 @@ const QUICK_ACTIONS = [
 ];
 
 export function DashboardView() {
-  const data = useQuery(api.dashboard.overview);
+  const { isAuthenticated } = useConvexAuth();
+  const data = useQuery(api.dashboard.overview, isAuthenticated ? {} : "skip");
 
   if (data === undefined) {
     return <DashboardSkeleton />;

@@ -1,18 +1,13 @@
-import { redirect } from "next/navigation";
-import { isAuthenticatedNextjs } from "@convex-dev/auth/nextjs/server";
 import { AppShell } from "@/components/shell/AppShell";
 
-export default async function AppLayout({
+export default function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  // A second gate behind proxy.ts, for direct requests that bypass it.
-  // Neither is the security boundary: Convex functions check capabilities on
-  // every call, so an unauthenticated request reaches an empty shell at worst.
-  if (!(await isAuthenticatedNextjs())) {
-    redirect("/login");
-  }
-
+  // Auth for UX is handled in `src/proxy.ts` (signed-out → /login) and on the
+  // client after sign-in. A second server redirect here used to oppose the
+  // proxy's /login → /dashboard bounce and crash Chrome with too many redirects.
+  // Convex functions remain the security boundary.
   return <AppShell>{children}</AppShell>;
 }

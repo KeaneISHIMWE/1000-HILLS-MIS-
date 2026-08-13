@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { api } from "@convex/_generated/api";
 import { cn } from "@/lib/cn";
@@ -25,9 +25,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const { open: commandOpen, setOpen: setCommandOpen } = useCommandPalette();
 
-  const unreadCount = useQuery(api.notifications.unreadCount) ?? 0;
-  const unreadMail = useQuery(api.mail.unreadCount) ?? 0;
-  const unreadChat = useQuery(api.chat.unreadCount) ?? 0;
+  const { isAuthenticated } = useConvexAuth();
+  const unreadCount =
+    useQuery(api.notifications.unreadCount, isAuthenticated ? {} : "skip") ?? 0;
+  const unreadMail =
+    useQuery(api.mail.unreadCount, isAuthenticated ? {} : "skip") ?? 0;
+  const unreadChat =
+    useQuery(api.chat.unreadCount, isAuthenticated ? {} : "skip") ?? 0;
 
   React.useLayoutEffect(() => {
     // localStorage is unavailable during SSR, so the stored preference can only

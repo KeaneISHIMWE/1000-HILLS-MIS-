@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { requireEmployee, invalid, notFound, forbidden } from "./lib/guards";
+import { getCurrentEmployee, requireEmployee, invalid, notFound, forbidden } from "./lib/guards";
 import { notify } from "./lib/notify";
 import { loadEmployeeMap } from "./employees";
 import { chatRelayEmail } from "./lib/email";
@@ -189,7 +189,8 @@ export const messages = query({
 export const unreadCount = query({
   args: {},
   handler: async (ctx) => {
-    const me = await requireEmployee(ctx);
+    const me = await getCurrentEmployee(ctx);
+    if (!me) return 0;
 
     const all = await ctx.db.query("chatChannels").collect();
     const mine = all.filter((channel) => isMember(channel, me._id));
