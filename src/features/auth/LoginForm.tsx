@@ -1,0 +1,128 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuthActions } from "@convex-dev/auth/react";
+import { ConvexError } from "convex/values";
+import { Eye, EyeOff, Mail, Lock, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Input, Field } from "@/components/ui/Input";
+import { ToggleField } from "@/components/ui/Toggle";
+
+export function LoginForm() {
+  const router = useRouter();
+  const { signIn } = useAuthActions();
+
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [remember, setRemember] = React.useState(true);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setSubmitting(true);
+
+    const formData = new FormData(event.currentTarget);
+    formData.set("flow", "signIn");
+
+    try {
+      await signIn("password", formData);
+      router.push("/dashboard");
+    } catch (caught) {
+      // Convex Auth returns a generic failure for a wrong password, and our
+      // `createOrUpdateUser` callback throws a ConvexError for an address with
+      // no employee record. Both are surfaced the same way on purpose — telling
+      // an outsider which emails belong to staff would leak the directory.
+      const message =
+        caught instanceof ConvexError &&
+        typeof (caught.data as { message?: string })?.message === "string"
+          ? (caught.data as { message: string }).message
+          : "Incorrect email or password. Please try again.";
+      setError(message);
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-bad/25 bg-bad/[0.07] px-3 py-2.5"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden />
+          <p className="text-meta text-fg">{error}</p>
+        </div>
+      )}
+
+      <Field label="Work email" htmlFor="email" required>
+        <Input
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@1000hillsenergy.com"
+          required
+          icon={<Mail />}
+          disabled={submitting}
+        />
+      </Field>
+
+      <Field label="Password" htmlFor="password" required>
+        <Input
+          name="password"
+          type={showPassword ? "text" : "password"}
+          autoComplete="current-password"
+          placeholder="••••••••"
+          required
+          icon={<Lock />}
+          disabled={submitting}
+          suffix={
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="pointer-events-auto text-fg-subtle transition-colors hover:text-fg-muted"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              tabIndex={-1}
+            >
+              {showPassword ? <EyeOff /> : <Eye />}
+            </button>
+          }
+        />
+      </Field>
+
+      <div className="flex items-center justify-between pt-1">
+        <ToggleField
+          id="remember"
+          label="Keep me signed in"
+          control="checkbox"
+          checked={remember}
+          onCheckedChange={setRemember}
+        />
+        <Link
+          href="/forgot-password"
+          className="text-meta text-brand-500 transition-colors hover:text-brand-400"
+        >
+          Forgot password?
+        </Link>
+      </div>
+
+      <Button
+        type="submit"
+        variant="primary"
+        size="lg"
+        fullWidth
+        loading={submitting}
+        className="mt-2"
+      >
+        Sign in
+      </Button>
+
+      <p className="pt-2 text-center text-meta text-fg-subtle">
+        Accounts are provisioned by HR. Contact your administrator if you need
+        access.
+      </p>
+    </form>
+  );
+}
