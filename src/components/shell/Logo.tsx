@@ -24,11 +24,8 @@ export function Logo({
       {!collapsed && (
         <div className="min-w-0 leading-none">
           <div className="flex items-baseline gap-1">
-            <span className="text-[0.9375rem] font-semibold tracking-tight text-fg">
-              1000 HILLS
-            </span>
             <span className="text-[0.9375rem] font-semibold tracking-tight text-brand-500">
-              IMS
+              1000 HILLS IMS
             </span>
           </div>
           <span className="mt-1 block text-[0.5625rem] uppercase tracking-[0.14em] text-fg-subtle">
