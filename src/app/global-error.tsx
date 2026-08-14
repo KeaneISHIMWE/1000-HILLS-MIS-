@@ -19,9 +19,10 @@ export default function GlobalError({
           >
             <AlertTriangle className="size-6" />
           </span>
-          <h1 className="text-title text-fg">This page couldn’t load</h1>
+          <h1 className="text-title text-fg">Something went wrong</h1>
           <p className="mt-2 max-w-md text-body text-fg-muted">
-            Reload to try again, or go back.
+            The application hit an unexpected error. Try again, or return to
+            sign in.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
@@ -29,14 +30,16 @@ export default function GlobalError({
               onClick={reset}
               className="inline-flex items-center justify-center rounded-[var(--radius-sm)] bg-brand-500 px-4 py-2 text-sm font-medium text-fg-inverse"
             >
-              Reload
+              Try again
             </button>
             <button
               type="button"
-              onClick={() => window.history.back()}
+              onClick={() => {
+                window.location.href = "/login";
+              }}
               className="inline-flex items-center justify-center rounded-[var(--radius-sm)] border border-line px-4 py-2 text-sm font-medium text-fg"
             >
-              Back
+              Sign in
             </button>
           </div>
         </div>

@@ -1,36 +1,19 @@
-import {
-  convexAuthNextjsMiddleware,
-  createRouteMatcher,
-  nextjsMiddlewareRedirect,
-} from "@convex-dev/auth/nextjs/server";
+import { convexAuthNextjsMiddleware } from "@convex-dev/auth/nextjs/server";
 
 /**
- * Next.js 16 renamed `middleware` to `proxy` (Node runtime, not edge).
+ * Convex Auth cookie refresh and /api/auth proxying.
  *
- * This is a UX convenience only: it keeps signed-out visitors off application
- * routes so nobody sees an empty shell flash before redirecting. Signed-in
- * staff who open /login are sent on by the login form, not by this proxy.
- * It is NOT the security boundary — every Convex query and mutation
- * independently re-derives the caller and checks capabilities, so a forged
- * cookie here still reaches no data.
+ * This must NOT run on application pages. `handleAuthenticationInRequest`
+ * talks to Convex on every matched request; when that call is slow or the
+ * visitor has a stale session cookie, the document never arrives and Chrome
+ * shows "This page couldn't load". Sign-in still goes through /api/auth.
+ * Keeping people on the right side of login is done in the client shell.
  */
-const isPublicRoute = createRouteMatcher(["/login", "/forgot-password"]);
+const authProxy = convexAuthNextjsMiddleware();
 
-export default convexAuthNextjsMiddleware(async (request, { convexAuth }) => {
-  const authenticated = await convexAuth.isAuthenticated();
-
-  // Only bounce signed-out visitors off application routes.
-  // Do NOT also send signed-in visitors from /login → /dashboard here.
-  // `isAuthenticated()` in this proxy and `isAuthenticatedNextjs()` in a
-  // server layout can disagree (stale cookie, token refresh, suspended
-  // employee). Those two redirects in opposite directions become an infinite
-  // loop, which Chrome surfaces as "This page couldn't load".
-  if (!isPublicRoute(request) && !authenticated) {
-    return nextjsMiddlewareRedirect(request, "/login");
-  }
-});
+export default authProxy;
+export { authProxy as proxy };
 
 export const config = {
-  // Everything except Next internals and static files.
-  matcher: ["/((?!.*\\..*|_next).*)", "/", "/(api|trpc)(.*)"],
+  matcher: ["/api/auth", "/api/auth/:path*"],
 };

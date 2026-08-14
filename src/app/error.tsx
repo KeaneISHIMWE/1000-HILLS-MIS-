@@ -17,17 +17,16 @@ export default function AppError({
       >
         <AlertTriangle className="size-6" />
       </span>
-      <h1 className="text-title text-fg">This workspace couldn’t load</h1>
+      <h1 className="text-title text-fg">Something went wrong</h1>
       <p className="mt-2 max-w-md text-body text-fg-muted">
-        Reload to try again, or return to the dashboard. Your session is still
-        signed in.
+        The workspace hit an unexpected error. Try again, or return to sign in.
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Button variant="primary" onClick={reset}>
-          Reload
+          Try again
         </Button>
-        <Button variant="outline" onClick={() => (window.location.href = "/dashboard")}>
-          Back
+        <Button variant="outline" onClick={() => (window.location.href = "/login")}>
+          Sign in
         </Button>
       </div>
     </div>

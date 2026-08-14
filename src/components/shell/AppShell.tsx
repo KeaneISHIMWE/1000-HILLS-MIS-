@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { useConvexAuth, useQuery } from "convex/react";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { api } from "@convex/_generated/api";
@@ -24,8 +25,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const { open: commandOpen, setOpen: setCommandOpen } = useCommandPalette();
+  const router = useRouter();
+  const { isAuthenticated, isLoading } = useConvexAuth();
 
-  const { isAuthenticated } = useConvexAuth();
+  React.useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      router.replace("/login");
+    }
+  }, [isAuthenticated, isLoading, router]);
   const unreadCount =
     useQuery(api.notifications.unreadCount, isAuthenticated ? {} : "skip") ?? 0;
   const unreadMail =
@@ -47,6 +54,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       window.localStorage.setItem(COLLAPSE_KEY, String(next));
       return next;
     });
+  }
+
+  if (isLoading || !isAuthenticated) {
+    return <div className="min-h-screen bg-base" />;
   }
 
   return (
