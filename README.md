@@ -43,7 +43,7 @@ The seed creates one sign-in account per role:
 | Manager | `manager@1000hillsenergy.com` | Team tasks, report review, leave approvals |
 | Employee | `employee@1000hillsenergy.com` | The ordinary staff view — no Customers, no Payroll |
 
-Password for every seeded account: **`Demo1000Hills!`**
+
 
 > These are demo credentials in source control. Rotate them before this system
 > handles real data.
