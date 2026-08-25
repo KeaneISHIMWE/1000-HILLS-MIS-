@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { internalAction, internalMutation } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { createAccount, modifyAccountCredentials } from "@convex-dev/auth/server";
 import type { Id } from "./_generated/dataModel";
@@ -181,6 +181,8 @@ export const provisionAdmin = internalAction({
     lastName: v.optional(v.string()),
     jobTitle: v.optional(v.string()),
     role: v.optional(v.string()),
+    departmentCode: v.optional(v.string()),
+    departmentName: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<ProvisionResult> => {
     const email = normaliseEmail(args.email);
@@ -208,8 +210,8 @@ export const provisionAdmin = internalAction({
         role === "admin"
           ? role
           : "admin",
-      departmentCode: "EXEC",
-      departmentName: "Executive",
+      departmentCode: args.departmentCode ?? "EXEC",
+      departmentName: args.departmentName ?? "Executive",
     });
 
     const name = `${firstName} ${lastName}`;
@@ -242,5 +244,64 @@ export const provisionAdmin = internalAction({
         ? ("employee_and_account_created" as const)
         : ("account_created" as const),
     };
+  },
+});
+
+export const employeeAuthState = internalQuery({
+  args: { email: v.string() },
+  handler: async (ctx, args) => {
+    const email = normaliseEmail(args.email);
+    const employee = await ctx.db
+      .query("employees")
+      .withIndex("by_email", (q) => q.eq("email", email))
+      .unique();
+
+    if (!employee) return null;
+
+    return {
+      email: employee.email,
+      name: `${employee.firstName} ${employee.lastName}`,
+      hasAccount: employee.userId !== undefined,
+    };
+  },
+});
+
+/**
+ * Replaces the password on an existing employee without rewriting their
+ * record. Use this when `provisionAdmin` would clobber name, role or
+ * department just to rotate a secret.
+ */
+export const rotatePassword = internalAction({
+  args: {
+    email: v.string(),
+    password: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const email = normaliseEmail(args.email);
+    if (args.password.length < 8) {
+      throw new Error("The password must be at least 8 characters.");
+    }
+
+    const employee = await ctx.runQuery(internal.setup.employeeAuthState, {
+      email,
+    });
+    if (!employee) {
+      throw new Error("No employee exists for that email.");
+    }
+
+    if (employee.hasAccount) {
+      await modifyAccountCredentials(ctx, {
+        provider: "password",
+        account: { id: email, secret: args.password },
+      });
+      return { email, action: "password_rotated" as const };
+    }
+
+    await createAccount(ctx, {
+      provider: "password",
+      account: { id: email, secret: args.password },
+      profile: { email, name: employee.name },
+    });
+    return { email, action: "account_created" as const };
   },
 });

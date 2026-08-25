@@ -42,8 +42,11 @@ export function LoginForm() {
           ? (caught.data as { message: string }).message
           : null;
       const raw = caught instanceof Error ? caught.message : "";
+      // Convex Auth hides InvalidSecret (wrong password) as a generic
+      // "Server Error". Treat that as a bad password. Only surface a
+      // configuration failure when the backend names the missing keys.
       const isServerFault =
-        /JWT_PRIVATE_KEY|JWKS|Server Error|Missing environment|AuthProviderDiscoveryFailed|auth config/i.test(
+        /JWT_PRIVATE_KEY|JWKS|Missing environment|AuthProviderDiscoveryFailed|auth config/i.test(
           raw,
         );
 
