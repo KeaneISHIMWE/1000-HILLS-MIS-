@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { ConvexError } from "convex/values";
 import { Eye, EyeOff, Mail, Lock, AlertCircle } from "lucide-react";
@@ -11,7 +10,6 @@ import { Input, Field } from "@/components/ui/Input";
 import { ToggleField } from "@/components/ui/Toggle";
 
 export function LoginForm() {
-  const router = useRouter();
   const { signIn } = useAuthActions();
 
   const [showPassword, setShowPassword] = React.useState(false);
@@ -29,18 +27,32 @@ export function LoginForm() {
 
     try {
       await signIn("password", formData);
-      router.push("/dashboard");
+      // Hard navigation so the new auth cookies are sent on the first
+      // dashboard request. `router.push` can leave the shell waiting on
+      // a stale unauthenticated state and look like sign-in is still running.
+      window.location.assign("/dashboard");
     } catch (caught) {
-      // Convex Auth returns a generic failure for a wrong password, and our
-      // `createOrUpdateUser` callback throws a ConvexError for an address with
-      // no employee record. Both are surfaced the same way on purpose — telling
-      // an outsider which emails belong to staff would leak the directory.
-      const message =
+      // Wrong password and "no employee for this email" are shown the same
+      // way on purpose — confirming which addresses belong to staff would
+      // leak the directory. Server/config failures get a different line so
+      // they are not mistaken for a bad password.
+      const convexMessage =
         caught instanceof ConvexError &&
         typeof (caught.data as { message?: string })?.message === "string"
           ? (caught.data as { message: string }).message
-          : "Incorrect email or password. Please try again.";
-      setError(message);
+          : null;
+      const raw = caught instanceof Error ? caught.message : "";
+      const isServerFault =
+        /JWT_PRIVATE_KEY|JWKS|Server Error|Missing environment|AuthProviderDiscoveryFailed|auth config/i.test(
+          raw,
+        );
+
+      setError(
+        convexMessage ??
+          (isServerFault
+            ? "Sign-in is unavailable right now. The authentication service is not fully configured."
+            : "Incorrect email or password. Please try again."),
+      );
       setSubmitting(false);
     }
   }
